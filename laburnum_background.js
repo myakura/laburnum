@@ -228,6 +228,12 @@ function makeDateTabGroups(tabs, tabDataMap) {
 			}
 			tabGroups[dateKey].push(tab.id);
 		}
+		else {
+			if (!tabGroups['']) {
+				tabGroups[''] = [];
+			}
+			tabGroups[''].push(tab.id);
+		}
 	});
 	return tabGroups;
 }
@@ -409,7 +415,9 @@ async function groupSelectedTabsByDate() {
 		const groupPromises = Object.entries(tabGroups).map(async ([dateKey, tabIds]) => {
 			if (tabIds.length === 0) return;
 			const groupId = await chrome.tabs.group({ tabIds });
-			await chrome.tabGroups.update(groupId, { title: dateKey });
+			if (dateKey !== '') {
+				await chrome.tabGroups.update(groupId, { title: dateKey });
+			}
 		});
 
 		await Promise.all(groupPromises);
