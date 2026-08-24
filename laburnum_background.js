@@ -46,7 +46,7 @@ function createEmptyTabDataMap(tabs) {
 		title: tab.title,
 		dateString: null,
 		date: null,
-		groupId: null,
+		groupId: tab.groupId,
 		groupDate: null
 	}]));
 }
