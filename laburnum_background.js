@@ -186,10 +186,12 @@ async function fetchTabGroupDates(tabs, tabInfoMap) {
 	if (groupIds.length === 0) return;
 
 	try {
-		const groups = await Promise.all(groupIds.map((id) => chrome.tabGroups.get(id)));
+		const results = await Promise.allSettled(groupIds.map((id) => chrome.tabGroups.get(id)));
 		const groupDateMap = new Map();
 
-		for (const group of groups) {
+		for (const result of results) {
+			if (result.status !== 'fulfilled') continue;
+			const group = result.value;
 			const groupDate = extractDate(group.title);
 			groupDateMap.set(group.id, groupDate);
 		}
@@ -405,7 +407,7 @@ async function groupSelectedTabsByDate() {
 	await setWorkingBadge();
 	const tabs = await getSelectedTabs();
 	if (tabs.length < 2) {
-		await flashBadge({ success: true });
+		await flashBadge({ success: false });
 		return;
 	}
 
@@ -474,8 +476,8 @@ async function getSortedGroupsByTitle(windowId) {
 function getMergePlan(groupsByTitle, selectedGroupIds) {
 	const finalMergePlan = new Map();
 
-	for (const sortedGroups of Object.values(groupsByTitle)) {
-		if (sortedGroups.length < 2) continue;
+	for (const [title, sortedGroups] of Object.entries(groupsByTitle)) {
+		if (!title || sortedGroups.length < 2) continue;
 
 		let anchorIndex = 0;
 		for (let i = 1; i < sortedGroups.length; i++) {
