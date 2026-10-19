@@ -605,15 +605,22 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-	chrome.contextMenus.create({
-		id: MERGE_SAME_NAME_CONTEXT_MENU_ID,
-		title: 'Merge with same name group',
-		contexts: ['tab'],
-	}, () => {
-		if (chrome.runtime.lastError) {
-			console.error('contextMenus.create skipped:', chrome.runtime.lastError);
-		}
-	});
+	// The 'tab' context is supported in Firefox and Chrome 150+ (Chromium Issues
+	// 40246822 / 498631043); Chrome 149 and earlier throw a synchronous TypeError.
+	try {
+		chrome.contextMenus.create({
+			id: MERGE_SAME_NAME_CONTEXT_MENU_ID,
+			title: 'Merge with same name group',
+			contexts: ['tab'],
+		}, () => {
+			if (chrome.runtime.lastError) {
+				console.error('contextMenus.create skipped:', chrome.runtime.lastError);
+			}
+		});
+	}
+	catch (error) {
+		console.warn('Tab context menu is not supported in this browser version:', error);
+	}
 });
 
 // Icon updates
