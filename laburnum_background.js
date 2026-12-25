@@ -416,6 +416,13 @@ async function groupSelectedTabsByDate() {
 		const sortedTabs = sortTabsByDate(tabs, tabDataMap, 'start');
 		const tabGroups = makeDateTabGroups(sortedTabs, tabDataMap);
 
+		const hasDatedGroup = Object.keys(tabGroups).some((dateKey) => dateKey !== '');
+		if (!hasDatedGroup) {
+			console.log('No dates found for selected tabs; skipping grouping.');
+			await flashBadge({ success: false });
+			return;
+		}
+
 		const groupPromises = Object.entries(tabGroups).map(async ([dateKey, tabIds]) => {
 			if (tabIds.length === 0) return;
 			const groupId = await chrome.tabs.group({ tabIds });
@@ -479,6 +486,7 @@ function getMergePlan(groupsByTitle, selectedGroupIds) {
 	for (const [title, sortedGroups] of Object.entries(groupsByTitle)) {
 		if (!title || sortedGroups.length < 2) continue;
 
+		let mergedAnyForTitle = false;
 		let anchorIndex = 0;
 		for (let i = 1; i < sortedGroups.length; i++) {
 			const group = sortedGroups[i];
@@ -493,6 +501,15 @@ function getMergePlan(groupsByTitle, selectedGroupIds) {
 			}
 			if (group.id !== targetGroupId) {
 				finalMergePlan.get(targetGroupId).add(group.id);
+				mergedAnyForTitle = true;
+			}
+		}
+
+		if (!mergedAnyForTitle && selectedGroupIds.has(sortedGroups[0].id)) {
+			const targetGroupId = sortedGroups[0].id;
+			const sources = new Set(sortedGroups.slice(1).map((group) => group.id));
+			if (sources.size > 0) {
+				finalMergePlan.set(targetGroupId, sources);
 			}
 		}
 	}
